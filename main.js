@@ -23,7 +23,6 @@ if (!fs.existsSync(cachePath))
 const app = express();
 
 app.use(express.json());
-
 app.use(express.urlencoded({ extended: true }));
 
 const storage = multer.diskStorage({
@@ -68,7 +67,12 @@ app.get('/SearchForm.html', (req, res) =>
     return res.status(404).json({ error: "Not found" });
   }
 
-  res.status(200).sendFile(formPath);
+  let formContent = fs.readFileSync(formPath, 'utf8');
+  formContent = formContent.replace(/method\s*=\s*["']GET["']/i, 'method="POST"');
+  formContent = formContent.replace(/name\s*=\s*["']includePhoto["']/g, 'name="has_photo"');
+
+  res.setHeader('Content-Type', 'text/html');
+  res.status(200).send(formContent);
 });
 
 app.all('/SearchForm.html', (req, res) => 
@@ -161,6 +165,11 @@ app.put('/inventory/:id', (req, res) =>
   if (!item) 
   {
     return res.status(404).json({ error: "Not found" });
+  }
+
+  if (!req.body || (req.body.inventory_name === undefined && req.body.description === undefined)) 
+  {
+    return res.status(400).json({ error: "Bad Request: No valid fields to update" });
   }
 
   if (req.body.inventory_name !== undefined) 
