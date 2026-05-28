@@ -24,6 +24,8 @@ const app = express();
 
 app.use(express.json());
 
+app.use(express.urlencoded({ extended: true }));
+
 const storage = multer.diskStorage({
   destination: function (req, file, cb) 
   {
@@ -70,6 +72,32 @@ app.get('/SearchForm.html', (req, res) =>
 });
 
 app.all('/SearchForm.html', (req, res) => 
+{
+  res.status(405).json({ error: "Method not allowed" });
+});
+
+app.post('/search', (req, res) => 
+{
+  const itemId = parseInt(req.body.id, 10);
+  const item = inventory.find(i => i.id === itemId);
+
+  if (!item) 
+  {
+    return res.status(404).json({ error: "Not found" });
+  }
+
+  const responseItem = { ...item };
+
+  if (req.body.has_photo === 'on' && responseItem.photo) 
+  {
+    const photoUrl = `http://${options.host}:${options.port}/inventory/${responseItem.id}/photo`;
+    responseItem.description = `${responseItem.description} Посилання на фото: ${photoUrl}`;
+  }
+
+  res.status(201).json(responseItem);
+});
+
+app.all('/search', (req, res) => 
 {
   res.status(405).json({ error: "Method not allowed" });
 });
