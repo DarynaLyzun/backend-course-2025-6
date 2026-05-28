@@ -1,6 +1,9 @@
 const { program } = require('commander');
 const fs = require('fs');
 const path = require('path');
+const http = require('http');
+const express = require('express');
+const multer = require('multer');
 
 program
   .requiredOption("-h, --host <address>")
@@ -17,7 +20,53 @@ if (!fs.existsSync(cachePath))
   fs.mkdirSync(cachePath, { recursive: true });
 }
 
-const server = http.createServer(async (req, res) => {})
+const app = express();
+
+const storage = multer.diskStorage({
+  destination: function (req, file, cb) 
+  {
+    cb(null, cachePath);
+  },
+  filename: function (req, file, cb) 
+  {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, uniqueSuffix + '-' + file.originalname);
+  }
+});
+
+const upload = multer({ storage: storage });
+
+const inventory = [];
+
+app.post('/register', upload.single('photo'), (req, res) => 
+{
+  const inventoryName = req.body.inventory_name;
+  const description = req.body.description;
+  const file = req.file;
+
+  if (!inventoryName) 
+  {
+    return res.status(400).json({ error: "Bad Request: inventory_name is required" });
+  }
+
+  const newItem = {
+    id: inventory.length > 0 ? inventory[inventory.length - 1].id + 1 : 1,
+    inventory_name: inventoryName,
+    description: description || "",
+    photo: file ? file.filename : null
+  };
+
+  inventory.push(newItem);
+
+  res.status(201).json(newItem);
+});
+
+app.all('/register', (req, res) => 
+{
+  res.status(405).json({ error: "Method not allowed" });
+});
+
+const server = http.createServer(app);
 
 server.listen(options.port, options.host, () => 
 {
