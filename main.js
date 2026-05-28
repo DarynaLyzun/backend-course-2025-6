@@ -76,6 +76,24 @@ app.all('/inventory', (req, res) =>
   res.status(405).json({ error: "Method not allowed" });
 });
 
+app.get('/inventory/:id', (req, res) => 
+{
+  const itemId = parseInt(req.params.id, 10);
+  const item = inventory.find(i => i.id === itemId);
+
+  if (!item) 
+  {
+    return res.status(404).json({ error: "Not found" });
+  }
+
+  res.status(200).json(item);
+});
+
+app.all('/inventory/:id', (req, res) => 
+{
+  res.status(405).json({ error: "Method not allowed" });
+});
+
 const server = http.createServer(app);
 
 server.listen(options.port, options.host, () => 
