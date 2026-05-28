@@ -140,6 +140,40 @@ app.get('/inventory/:id/photo', (req, res) =>
   fs.createReadStream(photoFullPath).pipe(res);
 });
 
+app.put('/inventory/:id/photo', upload.single('photo'), (req, res) => 
+{
+  const itemId = parseInt(req.params.id, 10);
+  const item = inventory.find(i => i.id === itemId);
+  const file = req.file;
+
+  if (!item) 
+  {
+    if (file) 
+    {
+      fs.unlinkSync(file.path);
+    }
+    return res.status(404).json({ error: "Not found" });
+  }
+
+  if (!file) 
+  {
+    return res.status(400).json({ error: "Bad Request: No photo uploaded" });
+  }
+
+  if (item.photo) 
+  {
+    const oldPhotoPath = path.join(cachePath, item.photo);
+    if (fs.existsSync(oldPhotoPath)) 
+    {
+      fs.unlinkSync(oldPhotoPath);
+    }
+  }
+
+  item.photo = file.filename;
+
+  res.status(200).json(item);
+});
+
 app.all('/inventory/:id/photo', (req, res) => 
 {
   res.status(405).json({ error: "Method not allowed" });
