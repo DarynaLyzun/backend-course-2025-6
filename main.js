@@ -22,6 +22,8 @@ if (!fs.existsSync(cachePath))
 
 const app = express();
 
+app.use(express.json());
+
 const storage = multer.diskStorage({
   destination: function (req, file, cb) 
   {
@@ -84,6 +86,29 @@ app.get('/inventory/:id', (req, res) =>
   if (!item) 
   {
     return res.status(404).json({ error: "Not found" });
+  }
+
+  res.status(200).json(item);
+});
+
+app.put('/inventory/:id', (req, res) => 
+{
+  const itemId = parseInt(req.params.id, 10);
+  const item = inventory.find(i => i.id === itemId);
+
+  if (!item) 
+  {
+    return res.status(404).json({ error: "Not found" });
+  }
+
+  if (req.body.inventory_name !== undefined) 
+  {
+    item.inventory_name = req.body.inventory_name;
+  }
+
+  if (req.body.description !== undefined) 
+  {
+    item.description = req.body.description;
   }
 
   res.status(200).json(item);
