@@ -114,6 +114,32 @@ app.put('/inventory/:id', (req, res) =>
   res.status(200).json(item);
 });
 
+app.delete('/inventory/:id', (req, res) => 
+{
+  const itemId = parseInt(req.params.id, 10);
+  const itemIndex = inventory.findIndex(i => i.id === itemId);
+
+  if (itemIndex === -1) 
+  {
+    return res.status(404).json({ error: "Not found" });
+  }
+
+  const item = inventory[itemIndex];
+
+  if (item.photo) 
+  {
+    const photoFullPath = path.join(cachePath, item.photo);
+    if (fs.existsSync(photoFullPath)) 
+    {
+      fs.unlinkSync(photoFullPath);
+    }
+  }
+
+  inventory.splice(itemIndex, 1);
+
+  res.status(200).json({ message: "Item successfully deleted", deleted_item: item });
+});
+
 app.all('/inventory/:id', (req, res) => 
 {
   res.status(405).json({ error: "Method not allowed" });
