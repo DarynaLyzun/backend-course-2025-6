@@ -57,6 +57,23 @@ app.all('/RegisterForm.html', (req, res) =>
   res.status(405).json({ error: "Method not allowed" });
 });
 
+app.get('/SearchForm.html', (req, res) => 
+{
+  const formPath = path.join(__dirname, 'SearchForm.html');
+  
+  if (!fs.existsSync(formPath)) 
+  {
+    return res.status(404).json({ error: "Not found" });
+  }
+
+  res.status(200).sendFile(formPath);
+});
+
+app.all('/SearchForm.html', (req, res) => 
+{
+  res.status(405).json({ error: "Method not allowed" });
+});
+
 app.post('/register', upload.single('photo'), (req, res) => 
 {
   const inventoryName = req.body.inventory_name;
