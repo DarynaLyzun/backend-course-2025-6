@@ -4,6 +4,8 @@ const path = require('path');
 const http = require('http');
 const express = require('express');
 const multer = require('multer');
+const swaggerUi = require('swagger-ui-express');
+const swaggerJsdoc = require('swagger-jsdoc');
 
 program
   .requiredOption("-h, --host <address>")
@@ -40,6 +42,27 @@ const storage = multer.diskStorage({
 const upload = multer({ storage: storage });
 
 const inventory = [];
+
+// Налаштування Swagger
+const swaggerOptions = {
+  definition: {
+    openapi: '3.0.0',
+    info: {
+      title: 'Inventory API',
+      version: '1.0.0',
+      description: 'Документація веб-сервісу інвентаризації',
+    },
+    servers: [
+      {
+        url: `http://${options.host}:${options.port}`,
+      },
+    ],
+  },
+  apis: ['./main.js'], // Файл, де Swagger буде шукати JSDoc коментарі
+};
+
+const swaggerSpec = swaggerJsdoc(swaggerOptions);
+app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 
 app.get('/RegisterForm.html', (req, res) => 
 {
@@ -80,6 +103,30 @@ app.all('/SearchForm.html', (req, res) =>
   res.status(405).json({ error: "Method not allowed" });
 });
 
+/**
+ * @swagger
+ * /search:
+ *   post:
+ *     summary: Обробка запиту пошуку пристрою за ID
+ *     requestBody:
+ *       content:
+ *         application/x-www-form-urlencoded:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               id:
+ *                 type: integer
+ *                 description: Серійний номер/ID
+ *               has_photo:
+ *                 type: string
+ *                 description: Прапорець для додавання фото
+ *     responses:
+ *       201:
+ *         description: Інформацію про знайдену річ
+ *       404:
+ *         description: Not Found
+ */
+
 app.post('/search', (req, res) => 
 {
   const itemId = parseInt(req.body.id, 10);
@@ -105,6 +152,34 @@ app.all('/search', (req, res) =>
 {
   res.status(405).json({ error: "Method not allowed" });
 });
+
+/**
+ * @swagger
+ * /register:
+ *   post:
+ *     summary: Реєстрація нового пристрою
+ *     requestBody:
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               inventory_name:
+ *                 type: string
+ *                 description: Ім'я речі (обов'язково)
+ *               description:
+ *                 type: string
+ *                 description: Опис речі
+ *               photo:
+ *                 type: string
+ *                 format: binary
+ *                 description: Файл фото зображення
+ *     responses:
+ *       201:
+ *         description: Created
+ *       400:
+ *         description: Bad Request
+ */
 
 app.post('/register', upload.single('photo'), (req, res) => 
 {
@@ -134,6 +209,15 @@ app.all('/register', (req, res) =>
   res.status(405).json({ error: "Method not allowed" });
 });
 
+/**
+ * @swagger
+ * /inventory:
+ *   get:
+ *     summary: Отримання списку всіх інвентаризованих речей
+ *     responses:
+ *       200:
+ *         description: OK
+ */
 app.get('/inventory', (req, res) => 
 {
   res.status(200).json(inventory);
@@ -144,6 +228,23 @@ app.all('/inventory', (req, res) =>
   res.status(405).json({ error: "Method not allowed" });
 });
 
+/**
+ * @swagger
+ * /inventory/{id}:
+ *   get:
+ *     summary: Отримання інформації про конкретну річ
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: OK
+ *       404:
+ *         description: Not found
+ */
 app.get('/inventory/:id', (req, res) => 
 {
   const itemId = parseInt(req.params.id, 10);
@@ -156,6 +257,36 @@ app.get('/inventory/:id', (req, res) =>
 
   res.status(200).json(item);
 });
+
+/**
+ * @swagger
+ * /inventory/{id}:
+ *   put:
+ *     summary: Оновлення імені або опису конкретної речі
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               inventory_name:
+ *                 type: string
+ *               description:
+ *                 type: string
+ *     responses:
+ *       200:
+ *         description: OK
+ *       400:
+ *         description: Bad Request
+ *       404:
+ *         description: Not found
+ */
 
 app.put('/inventory/:id', (req, res) => 
 {
@@ -185,6 +316,23 @@ app.put('/inventory/:id', (req, res) =>
   res.status(200).json(item);
 });
 
+/**
+ * @swagger
+ * /inventory/{id}:
+ *   delete:
+ *     summary: Видалення інвентаризованої речі зі списку
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: OK
+ *       404:
+ *         description: Not found
+ */
 app.delete('/inventory/:id', (req, res) => 
 {
   const itemId = parseInt(req.params.id, 10);
@@ -216,6 +364,23 @@ app.all('/inventory/:id', (req, res) =>
   res.status(405).json({ error: "Method not allowed" });
 });
 
+/**
+ * @swagger
+ * /inventory/{id}/photo:
+ *   get:
+ *     summary: Отримання фото зображення конкретної речі
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     responses:
+ *       200:
+ *         description: OK (image/jpeg)
+ *       404:
+ *         description: Not found
+ */
 app.get('/inventory/:id/photo', (req, res) => 
 {
   const itemId = parseInt(req.params.id, 10);
@@ -237,6 +402,34 @@ app.get('/inventory/:id/photo', (req, res) =>
   fs.createReadStream(photoFullPath).pipe(res);
 });
 
+/**
+ * @swagger
+ * /inventory/{id}/photo:
+ *   put:
+ *     summary: Оновлення фото зображення конкретної речі
+ *     parameters:
+ *       - in: path
+ *         name: id
+ *         required: true
+ *         schema:
+ *           type: integer
+ *     requestBody:
+ *       content:
+ *         multipart/form-data:
+ *           schema:
+ *             type: object
+ *             properties:
+ *               photo:
+ *                 type: string
+ *                 format: binary
+ *     responses:
+ *       200:
+ *         description: OK
+ *       400:
+ *         description: Bad Request
+ *       404:
+ *         description: Not found
+ */
 app.put('/inventory/:id/photo', upload.single('photo'), (req, res) => 
 {
   const itemId = parseInt(req.params.id, 10);
