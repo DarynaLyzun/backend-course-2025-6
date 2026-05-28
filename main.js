@@ -66,6 +66,16 @@ app.all('/register', (req, res) =>
   res.status(405).json({ error: "Method not allowed" });
 });
 
+app.get('/inventory', (req, res) => 
+{
+  res.status(200).json(inventory);
+});
+
+app.all('/inventory', (req, res) => 
+{
+  res.status(405).json({ error: "Method not allowed" });
+});
+
 const server = http.createServer(app);
 
 server.listen(options.port, options.host, () => 
