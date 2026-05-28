@@ -119,6 +119,32 @@ app.all('/inventory/:id', (req, res) =>
   res.status(405).json({ error: "Method not allowed" });
 });
 
+app.get('/inventory/:id/photo', (req, res) => 
+{
+  const itemId = parseInt(req.params.id, 10);
+  const item = inventory.find(i => i.id === itemId);
+
+  if (!item || !item.photo) 
+  {
+    return res.status(404).json({ error: "Not found" });
+  }
+
+  const photoFullPath = path.join(cachePath, item.photo);
+
+  if (!fs.existsSync(photoFullPath)) 
+  {
+    return res.status(404).json({ error: "Not found" });
+  }
+
+  res.setHeader('Content-Type', 'image/jpeg');
+  fs.createReadStream(photoFullPath).pipe(res);
+});
+
+app.all('/inventory/:id/photo', (req, res) => 
+{
+  res.status(405).json({ error: "Method not allowed" });
+});
+
 const server = http.createServer(app);
 
 server.listen(options.port, options.host, () => 
